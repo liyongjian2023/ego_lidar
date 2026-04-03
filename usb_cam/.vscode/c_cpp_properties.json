@@ -1,0 +1,47 @@
+{
+  "configurations": [
+    {
+      "browse": {
+        "databaseFilename": "${default}",
+        "limitSymbolsToIncludedHeaders": false
+      },
+      "includePath": [
+        "/home/nv/pn_ws/ego_lidar_ws/devel/include/**",
+        "/home/nv/pn_ws/lidar_ws/devel/include/**",
+        "/opt/ros/noetic/include/**",
+        "/home/nv/pn_ws/lidar_ws/src/utils/DecompROS/decomp_ros_utils/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/drone_detect/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/plan_manage/include/**",
+        "/home/nv/pn_ws/lidar_ws/src/ekf_pose/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/FAST_LIO/include/**",
+        "/home/nv/pn_ws/lidar_ws/src/utils/mav_msgs/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/mockamap/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/Utils/multi_map_server/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/path_searching/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/plan_env/include/**",
+        "/home/nv/pn_ws/lidar_ws/src/8/poly_planner/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/Utils/pose_utils/include/**",
+        "/home/nv/pn_ws/lidar_ws/src/nmpc_bodyrate_new/src/rpg_quadrotor_common/quadrotor_common/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/Utils/quadrotor_msgs/include/**",
+        "/home/nv/pn_ws/lidar_ws/src/nmpc_bodyrate_new/src/rpg_mpc/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/so3_control/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/so3_quadrotor_simulator/include/**",
+        "/home/nv/pn_ws/lidar_ws/src/nmpc_bodyrate_new/src/rpg_quadrotor_common/state_predictor/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/swarm_bridge/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/traj_opt/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/traj_actor/traj_server/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/traj_utils/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/Utils/uav_utils/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/usb_cam/include/**",
+        "/home/nv/pn_ws/lidar_ws/src/vrpn_client_ros/include/**",
+        "/usr/include/**"
+      ],
+      "name": "ROS",
+      "intelliSenseMode": "gcc-arm64",
+      "compilerPath": "/usr/bin/gcc",
+      "cStandard": "gnu11",
+      "cppStandard": "c++14"
+    }
+  ],
+  "version": 4
+}

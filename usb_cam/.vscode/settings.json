@@ -1,0 +1,12 @@
+{
+    "python.autoComplete.extraPaths": [
+        "/home/nv/pn_ws/ego_lidar_ws/devel/lib/python3/dist-packages",
+        "/home/nv/pn_ws/lidar_ws/devel/lib/python3/dist-packages",
+        "/opt/ros/noetic/lib/python3/dist-packages"
+    ],
+    "python.analysis.extraPaths": [
+        "/home/nv/pn_ws/ego_lidar_ws/devel/lib/python3/dist-packages",
+        "/home/nv/pn_ws/lidar_ws/devel/lib/python3/dist-packages",
+        "/opt/ros/noetic/lib/python3/dist-packages"
+    ]
+}

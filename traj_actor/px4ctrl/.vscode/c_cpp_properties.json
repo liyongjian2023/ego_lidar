@@ -1,0 +1,40 @@
+{
+  "configurations": [
+    {
+      "browse": {
+        "databaseFilename": "${default}",
+        "limitSymbolsToIncludedHeaders": false
+      },
+      "includePath": [
+        "/opt/ros/noetic/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/devel/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/drone_detect/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/plan_manage/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/ekf_pose/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/faster-lio/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/landing_with_marker/src/landing/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/mockamap/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/Utils/multi_map_server/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/path_searching/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/plan_env/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/Utils/pose_utils/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/Utils/quadrotor_msgs/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/so3_control/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/so3_quadrotor_simulator/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/swarm_bridge/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/traj_opt/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/traj_actor/traj_server/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/planner/traj_utils/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/uav_simulator/Utils/uav_utils/include/**",
+        "/home/nv/pn_ws/ego_lidar_ws/src/usb_cam/include/**",
+        "/usr/include/**"
+      ],
+      "name": "ROS",
+      "intelliSenseMode": "gcc-arm64",
+      "compilerPath": "/usr/bin/gcc",
+      "cStandard": "gnu11",
+      "cppStandard": "c++14"
+    }
+  ],
+  "version": 4
+}
