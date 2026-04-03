@@ -10,10 +10,7 @@ find_package(catkin REQUIRED COMPONENTS
 )
 
 catkin_package(
-#  INCLUDE_DIRS include
-#  LIBRARIES irobot_msgs
-  DEPENDS system_lib
-          message_runtime
+  CATKIN_DEPENDS roscpp rviz quadrotor_msgs message_runtime
 )
 
 ###########
@@ -43,6 +40,10 @@ endif()
 ## etc because they can conflict with boost signals, so define QT_NO_KEYWORDS here.
 add_definitions(-DQT_NO_KEYWORDS)
 
+set(RVIZ_PLUGINS_LINK_LIBRARIES ${catkin_LIBRARIES} ${QT_LIBRARIES})
+list(REMOVE_ITEM RVIZ_PLUGINS_LINK_LIBRARIES /usr/lib/x86_64-linux-gnu/libpthread.so)
+list(APPEND RVIZ_PLUGINS_LINK_LIBRARIES pthread)
+
 ## Here we specify which header files need to be run through "moc",
 ## Qt's meta-object compiler.
 
@@ -62,12 +63,12 @@ include_directories(
 )
 
 add_library(${PROJECT_NAME} ${SOURCE_FILES})
+target_compile_definitions(${PROJECT_NAME} PRIVATE PTHREAD_STACK_MIN=16384)
 
-add_dependencies(${PROJECT_NAME} multi_map_server_generate_messages_cpp)
+add_dependencies(${PROJECT_NAME} ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 target_link_libraries(${PROJECT_NAME}
-    ${catkin_LIBRARIES}
-    ${QT_LIBRARIES}
+    ${RVIZ_PLUGINS_LINK_LIBRARIES}
     )
 install(TARGETS
   ${PROJECT_NAME}

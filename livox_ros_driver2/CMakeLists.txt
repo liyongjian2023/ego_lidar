@@ -88,8 +88,37 @@ set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-## make sure the livox_lidar_sdk_static library is installed
-find_library(LIVOX_LIDAR_SDK_LIBRARY  liblivox_lidar_sdk_static.a    /usr/local/lib)
+set(LIVOX_SDK2_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/Livox-SDK2")
+
+## Prefer a system installation, but fall back to the vendored SDK2 source tree.
+find_path(LIVOX_LIDAR_SDK_INCLUDE_DIR
+  livox_lidar_api.h
+  PATHS
+    /usr/local/include
+    /usr/include
+)
+
+find_library(LIVOX_LIDAR_SDK_LIBRARY
+  NAMES livox_lidar_sdk_static liblivox_lidar_sdk_static.a
+  PATHS
+    /usr/local/lib
+    /usr/local/lib64
+    /usr/lib
+    /usr/lib/x86_64-linux-gnu
+)
+
+if(LIVOX_LIDAR_SDK_LIBRARY AND LIVOX_LIDAR_SDK_INCLUDE_DIR)
+  set(LIVOX_LIDAR_SDK_LINK_TARGET "${LIVOX_LIDAR_SDK_LIBRARY}")
+elseif(EXISTS "${LIVOX_SDK2_SOURCE_DIR}/sdk_core/CMakeLists.txt")
+  add_subdirectory("${LIVOX_SDK2_SOURCE_DIR}/sdk_core"
+                   "${CMAKE_CURRENT_BINARY_DIR}/LivoxSdk2SdkCore")
+  set(LIVOX_LIDAR_SDK_INCLUDE_DIR "${LIVOX_SDK2_SOURCE_DIR}/include")
+  set(LIVOX_LIDAR_SDK_LINK_TARGET livox_lidar_sdk_static)
+else()
+  message(FATAL_ERROR
+    "Livox-SDK2 not found. Install liblivox_lidar_sdk_static.a to /usr/local "
+    "or provide a vendored SDK at ${LIVOX_SDK2_SOURCE_DIR}.")
+endif()
 
 ## PCL library
 link_directories(${PCL_LIBRARY_DIRS})
@@ -148,6 +177,7 @@ target_include_directories(${PROJECT_NAME}_node
   ${catkin_INCLUDE_DIRS}
   ${PCL_INCLUDE_DIRS}
   ${APR_INCLUDE_DIRS}
+  ${LIVOX_LIDAR_SDK_INCLUDE_DIR}
   3rdparty
   src
 )
@@ -156,7 +186,7 @@ target_include_directories(${PROJECT_NAME}_node
 # link libraries
 #---------------------------------------------------------------------------------------
 target_link_libraries(${PROJECT_NAME}_node
-  ${LIVOX_LIDAR_SDK_LIBRARY}
+  ${LIVOX_LIDAR_SDK_LINK_TARGET}
   ${Boost_LIBRARY}
   ${catkin_LIBRARIES}
   ${PCL_LIBRARIES}

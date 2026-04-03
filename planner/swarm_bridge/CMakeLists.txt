@@ -17,10 +17,11 @@ find_package(catkin REQUIRED COMPONENTS
   traj_utils
   traj_opt # for traj2odom_node
   sensor_msgs
+  quadrotor_msgs
 )
 
 catkin_package(
- CATKIN_DEPENDS traj_utils
+ CATKIN_DEPENDS roscpp std_msgs geometry_msgs traj_utils traj_opt sensor_msgs quadrotor_msgs
 )
 
 include_directories(
@@ -33,6 +34,8 @@ include_directories(
 add_executable(bridge_node_udp
   src/bridge_node_udp.cpp 
   )
+add_dependencies(bridge_node_udp ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+target_compile_definitions(bridge_node_udp PRIVATE PTHREAD_STACK_MIN=16384)
 target_link_libraries(bridge_node_udp 
   ${catkin_LIBRARIES}
   )
@@ -42,6 +45,8 @@ if(ENABLE_TCP)
   add_executable(bridge_node_tcp
     src/bridge_node_tcp.cpp 
     )
+  add_dependencies(bridge_node_tcp ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+  target_compile_definitions(bridge_node_tcp PRIVATE PTHREAD_STACK_MIN=16384)
   target_link_libraries(bridge_node_tcp
     ${catkin_LIBRARIES}
     zmq
@@ -53,8 +58,8 @@ endif(ENABLE_TCP)
 add_executable(traj2odom_node
   src/traj2odom_node.cpp 
   )
+add_dependencies(traj2odom_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 target_link_libraries(traj2odom_node 
   ${catkin_LIBRARIES}
   )
-
 

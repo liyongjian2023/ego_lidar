@@ -17,6 +17,7 @@ endif ()
 
 find_package(catkin REQUIRED COMPONENTS
         geometry_msgs
+        livox_ros_driver
         nav_msgs
         sensor_msgs
         roscpp
@@ -39,7 +40,7 @@ generate_messages(
         geometry_msgs
 )
 catkin_package(
-        CATKIN_DEPENDS geometry_msgs nav_msgs roscpp rospy std_msgs message_runtime
+        CATKIN_DEPENDS geometry_msgs livox_ros_driver nav_msgs roscpp rospy std_msgs message_runtime
         DEPENDS EIGEN3 PCL
         INCLUDE_DIRS
 )
