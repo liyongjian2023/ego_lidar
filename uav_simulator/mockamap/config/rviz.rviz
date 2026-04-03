@@ -164,16 +164,6 @@ Visualization Manager:
       Fly Mode: false
       Left Hand Mode: false
       Step Length: 0.1
-    - Class: rviz_plugins/GameLikeInput
-      RangeX_max: 1000
-      RangeX_min: -1000
-      RangeY_max: 1000
-      RangeY_min: -1000
-      RangeZ_max: 1000
-      RangeZ_min: -1000
-      TopicPoint: point_list
-      TopicSelect: select_list
-      TopicSwarm: swarm
   Value: true
   Views:
     Current:

@@ -1,7 +1,9 @@
-<launch>  
-   <arg name="init_x" value="-4"/>
-   <arg name="init_y" value="0"/>
-   <arg name="init_z" value="4"/>
+<launch>
+   <arg name="init_x" default="-4"/>
+   <arg name="init_y" default="0"/>
+   <arg name="init_z" default="4"/>
+   <arg name="enable_odom_visualization" default="true"/>
+   <arg name="enable_rviz" default="true"/>
 
    <!-- Simulator -->
    <node pkg="so3_quadrotor_simulator"
@@ -15,10 +17,10 @@
      <param name="simulator/init_state_z" value="$(arg init_z)"/>
      <remap from="~odom" to="/sim/odom"/>
      <remap from="~cmd" to="/so3_cmd"/>
-     <remap from="~imu" to="/sim/imu"/>     
+     <remap from="~imu" to="/sim/imu"/>
    </node>
- 
-   <!-- Controller -->  
+
+   <!-- Controller -->
    <node pkg="nodelet"
      type="nodelet"
      args="standalone so3_control/SO3ControlNodelet"
@@ -39,29 +41,26 @@
      <param name="mass" value="0.98"/>
      <param name="use_angle_corrections " value="false"/>
      <param name="use_external_yaw "      value="false"/>
-     <param name="gains/rot/z" value="1.0"/>    
-     <param name="gains/ang/z" value="0.1"/>        
-   </node>  
+     <param name="gains/rot/z" value="1.0"/>
+     <param name="gains/ang/z" value="0.1"/>
+   </node>
 
- 
+
    <!--node pkg="so3_control" name="control_example" type="control_example" output="screen"/-->
- 
+
    <!-- Visualization -->
-  <node pkg="odom_visualization" name="odom_visualization" type="odom_visualization" output="screen">
+  <node if="$(arg enable_odom_visualization)" pkg="odom_visualization" name="odom_visualization" type="odom_visualization" output="screen">
         <remap from="~odom" to="/sim/odom"/>
-        <param name="color/a" value="0.5"/>    
-        <param name="color/r" value="1.0"/>        
-        <param name="color/g" value="0.0"/>        
-        <param name="color/b" value="0.0"/>       
-        <param name="covariance_scale" value="100.0"/>       
+        <param name="color/a" value="0.5"/>
+        <param name="color/r" value="1.0"/>
+        <param name="color/g" value="0.0"/>
+        <param name="color/b" value="0.0"/>
+        <param name="covariance_scale" value="100.0"/>
         <param name="robot_scale" value="1.0"/>
         <param name="tf45" value="true"/>
   </node>
 
-   <node name="rviz" pkg="rviz" type="rviz"
+   <node if="$(arg enable_rviz)" name="rviz" pkg="rviz" type="rviz"
       args="-d $(find so3_quadrotor_simulator)/config/rviz.rviz"
       />
  </launch>
-
-
-

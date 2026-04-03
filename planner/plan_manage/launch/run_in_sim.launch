@@ -1,0 +1,79 @@
+<launch>
+    <arg name="map_size_x" value="50.0"/>
+    <arg name="map_size_y" value="50.0"/>
+    <arg name="map_size_z" value="6.0"/>
+    <arg name="drone_id" value="0"/>
+    <arg name="odom_topic" default="/sim/odom"/>
+    <arg name="cloud_topic" default="/map_generator/global_cloud"/>
+
+    <include file="$(find ego_planner)/launch/advanced_param_sim.xml">
+        <arg name="drone_id" value="$(arg drone_id)"/>
+        <arg name="map_size_x_" value="$(arg map_size_x)"/>
+        <arg name="map_size_y_" value="$(arg map_size_y)"/>
+        <arg name="map_size_z_" value="$(arg map_size_z)"/>
+        <arg name="odometry_topic" value="$(arg odom_topic)"/>
+        <arg name="camera_pose_topic" value="nouse1"/>
+        <arg name="depth_topic" value="/camera/depth/image_rect_raw123"/>
+        <arg name="cloud_topic" value="$(arg cloud_topic)"/>
+        <arg name="cx" value="316.4145812988281"/>
+        <arg name="cy" value="240.3257598876953"/>
+        <arg name="fx" value="382.0598449707031"/>
+        <arg name="fy" value="382.0598449707031"/>
+        <arg name="max_vel" value="2.0"/>
+        <arg name="max_acc" value="8.0"/>
+        <arg name="planning_horizon" value="12.0"/>
+        <arg name="use_distinctive_trajs" value="false"/>
+        <arg name="flight_type" value="1"/>
+        <arg name="point_num" value="9"/>
+
+        <arg name="point0_x" value="0.0"/>
+        <arg name="point0_y" value="0.0"/>
+        <arg name="point0_z" value="0.8"/>
+        <arg name="point1_x" value="0.0"/>
+        <arg name="point1_y" value="0.0"/>
+        <arg name="point1_z" value="0.8"/>
+        <arg name="point2_x" value="0.0"/>
+        <arg name="point2_y" value="0.0"/>
+        <arg name="point2_z" value="0.8"/>
+        <arg name="point3_x" value="0.0"/>
+        <arg name="point3_y" value="0.0"/>
+        <arg name="point3_z" value="0.8"/>
+        <arg name="point4_x" value="0.0"/>
+        <arg name="point4_y" value="0.0"/>
+        <arg name="point4_z" value="0.8"/>
+        <arg name="point5_x" value="0.0"/>
+        <arg name="point5_y" value="0.0"/>
+        <arg name="point5_z" value="0.8"/>
+        <arg name="point6_x" value="0.0"/>
+        <arg name="point6_y" value="0.0"/>
+        <arg name="point6_z" value="0.8"/>
+        <arg name="point7_x" value="0.0"/>
+        <arg name="point7_y" value="0.0"/>
+        <arg name="point7_z" value="0.8"/>
+        <arg name="point8_x" value="0.0"/>
+        <arg name="point8_y" value="0.0"/>
+        <arg name="point8_z" value="0.8"/>
+
+        <arg name="point9_x" value="0.0"/>
+        <arg name="point9_y" value="0.0"/>
+        <arg name="point9_z" value="0.8"/>
+    </include>
+
+    <param name="/drone_$(arg drone_id)_ego_planner_node/fsm/realworld_experiment" value="false"/>
+
+    <node pkg="ego_planner" name="drone_$(arg drone_id)_traj_server" type="traj_server" output="screen">
+        <remap from="~planning/trajectory" to="drone_$(arg drone_id)_planning/trajectory"/>
+        <remap from="~heartbeat" to="drone_$(arg drone_id)_ego_planner_node/planning/heartbeat"/>
+        <param name="traj_server/time_forward" value="1.0" type="double"/>
+    </node>
+
+    <node pkg="odom_visualization" name="odom_visualization" type="odom_visualization" output="screen">
+        <remap from="~odom" to="$(arg odom_topic)"/>
+        <param name="color/a" value="1.0"/>
+        <param name="color/r" value="0.0"/>
+        <param name="color/g" value="0.0"/>
+        <param name="color/b" value="1.0"/>
+        <param name="covariance_scale" value="100.0"/>
+        <param name="robot_scale" value="1.0"/>
+    </node>
+</launch>

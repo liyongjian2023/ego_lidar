@@ -1,0 +1,48 @@
+<launch>
+  <arg name="init_x" default="-4.0"/>
+  <arg name="init_y" default="0.0"/>
+  <arg name="init_z" default="1.5"/>
+
+  <include file="$(find so3_quadrotor_simulator)/launch/simulator_example.launch">
+    <arg name="init_x" value="$(arg init_x)"/>
+    <arg name="init_y" value="$(arg init_y)"/>
+    <arg name="init_z" value="$(arg init_z)"/>
+    <arg name="enable_odom_visualization" value="false"/>
+    <arg name="enable_rviz" value="false"/>
+  </include>
+
+  <node pkg="map_generator" type="random_forest" name="random_map_sensing" output="screen">
+    <remap from="odometry" to="/sim/odom"/>
+
+    <param name="init_state_x" value="$(arg init_x)"/>
+    <param name="init_state_y" value="$(arg init_y)"/>
+
+    <param name="map/x_size" value="20.0"/>
+    <param name="map/y_size" value="20.0"/>
+    <param name="map/z_size" value="6.0"/>
+    <param name="map/obs_num" value="70"/>
+    <param name="map/resolution" value="0.10"/>
+    <param name="map/circle_num" value="20"/>
+
+    <param name="ObstacleShape/lower_rad" value="0.4"/>
+    <param name="ObstacleShape/upper_rad" value="1.0"/>
+    <param name="ObstacleShape/lower_hei" value="2.0"/>
+    <param name="ObstacleShape/upper_hei" value="4.0"/>
+
+    <param name="ObstacleShape/radius_l" value="1.0"/>
+    <param name="ObstacleShape/radius_h" value="2.0"/>
+    <param name="ObstacleShape/z_l" value="1.0"/>
+    <param name="ObstacleShape/z_h" value="3.0"/>
+    <param name="ObstacleShape/theta" value="3.14"/>
+
+    <param name="sensing/radius" value="10.0"/>
+    <param name="min_distance" value="0.5"/>
+  </node>
+
+  <include file="$(find ego_planner)/launch/run_in_sim.launch">
+    <arg name="odom_topic" value="/sim/odom"/>
+    <arg name="cloud_topic" value="/map_generator/global_cloud"/>
+  </include>
+
+  <include file="$(find ego_planner)/launch/rviz.launch"/>
+</launch>

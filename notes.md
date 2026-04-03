@@ -791,9 +791,272 @@
 
 ---
 
-## 8. 常见重叠点与风险
+## 8. `PolyTraj -> PositionCommand -> PX4` 细化流程
 
-### 8.1 两代 Livox 驱动并存
+这一节补充说明两件事：
+
+1. `traj_server` 如何把 `PolyTraj` 转成 `PositionCommand`
+2. `px4ctrl` 收到 `PositionCommand` 后如何处理，并最终向 PX4 发送什么
+
+### 8.1 `traj_server` 如何把 `PolyTraj` 变成 `PositionCommand`
+
+关键源码：
+
+- [traj_server.cpp](/home/hw/projects/ego_lidar_ws/src/planner/plan_manage/src/traj_server.cpp)
+
+#### 第一步：重建内部轨迹对象
+
+在 `polyTrajCallback()` 中，`traj_server` 会先检查：
+
+- `order == 5`
+- `duration.size() * (order + 1) == coef_x.size()`
+
+这说明当前实现只支持 5 阶分段多项式，每一段每个轴都有 6 个系数。
+
+随后它会做如下操作：
+
+- 把 `coef_x / coef_y / coef_z` 按段拆开
+- 每一段组装成一个 `3x6` 的 `CoefficientMat`
+- 再结合 `duration` 构造 `poly_traj::Trajectory`
+
+也就是说，`PolyTraj.msg` 中只是“轨迹参数”，真正执行时先被还原成 C++ 内部轨迹对象。
+
+同时还会记录：
+
+- `start_time_`
+- `traj_duration_`
+- `traj_id_`
+- `receive_traj_ = true`
+
+#### 第二步：100Hz 定时采样
+
+`traj_server` 在 `main()` 中创建了一个 `0.01s` 的 timer，因此它是以大约 100Hz 的频率工作。
+
+在每次 `cmdCallback()` 中，会先计算当前轨迹时间：
+
+`t_cur = ros::Time::now() - start_time_`
+
+然后从内部轨迹对象中采样：
+
+- `traj_->getPos(t_cur)`
+- `traj_->getVel(t_cur)`
+- `traj_->getAcc(t_cur)`
+- `traj_->getJer(t_cur)`
+
+这些采样结果分别填入：
+
+- `PositionCommand.position`
+- `PositionCommand.velocity`
+- `PositionCommand.acceleration`
+- `PositionCommand.jerk`
+
+所以 `traj_server` 本质上就是“轨迹按时展开器”。
+
+#### 第三步：yaw 由 `traj_server` 自己生成
+
+`PolyTraj` 本身不带 yaw，所以 `traj_server` 会自己生成朝向：
+
+- 取未来 `time_forward_` 时刻的位置
+- 用“未来位置 - 当前位置”得到前向方向向量
+- 再用 `atan2(dir.y, dir.x)` 生成 yaw
+
+代码里还做了一层 yaw 变化率和角加速度限幅，避免机头方向突变。
+
+因此当前系统的 yaw 不是规划器显式优化出来的，而是执行前根据轨迹切线方向临时生成的。
+
+#### 第四步：组装并发布 `PositionCommand`
+
+`publish_cmd()` 最终填充的字段包括：
+
+- `header`
+- `trajectory_flag = READY`
+- `trajectory_id`
+- `position`
+- `velocity`
+- `acceleration`
+- `jerk`
+- `yaw`
+- `yaw_dot`
+
+然后发布到 `/position_cmd`，在主 launch 中被 remap 成 `/setpoints_cmd`。
+
+#### 第五步：heartbeat 超时保护
+
+`traj_server` 同时订阅 `heartbeat`。
+
+如果超过 `0.5s` 没有收到规划器心跳，它会：
+
+- 停止继续跟随原轨迹
+- 发布当前位置悬停命令
+- 速度、加速度、jerk 全部清零
+- yaw 保持当前值
+
+这是一层执行前的安全退化逻辑。
+
+### 8.2 `px4ctrl` 收到 `PositionCommand` 后如何处理
+
+关键源码：
+
+- [px4ctrl_node.cpp](/home/hw/projects/ego_lidar_ws/src/traj_actor/px4ctrl/src/px4ctrl_node.cpp)
+- [PX4CtrlFSM.cpp](/home/hw/projects/ego_lidar_ws/src/traj_actor/px4ctrl/src/PX4CtrlFSM.cpp)
+- [input.cpp](/home/hw/projects/ego_lidar_ws/src/traj_actor/px4ctrl/src/input.cpp)
+- [controller.cpp](/home/hw/projects/ego_lidar_ws/src/traj_actor/px4ctrl/src/controller.cpp)
+
+#### 第一步：将消息字段解析为内部命令缓存
+
+`PositionCommand` 被 `Command_Data_t::feed()` 接收后，当前实现只读取以下字段：
+
+- `position`
+- `velocity`
+- `acceleration`
+- `jerk`
+- `yaw`
+- `yaw_dot`
+
+并保存到内部变量：
+
+- `cmd_data.p`
+- `cmd_data.v`
+- `cmd_data.a`
+- `cmd_data.j`
+- `cmd_data.yaw`
+- `cmd_data.yaw_rate`
+
+注意：
+
+- 当前实现没有使用 `yaw_dir`
+- 当前实现没有使用 `yaw_dir_dot`
+- 当前实现没有使用消息里的 `kx` / `kv`
+- 当前实现也没有使用 `trajectory_flag` 做控制分支
+
+#### 第二步：先过状态机，再决定是否使用该命令
+
+`px4ctrl` 的主入口不是“回调里直接控”，而是周期性执行 `PX4CtrlFSM::process()`。
+
+其核心状态机有：
+
+- `MANUAL_CTRL`
+- `AUTO_HOVER`
+- `CMD_CTRL`
+- `AUTO_TAKEOFF`
+- `AUTO_LAND`
+
+`PositionCommand` 只有在以下条件同时满足时才真正生效：
+
+- 当前已经进入 `AUTO_HOVER`
+- 遥控器允许 `command mode`
+- `cmd_is_received(now_time)` 为真
+- PX4 当前模式已经是 `OFFBOARD`
+
+满足这些条件后，状态机会进入 `CMD_CTRL`，并通过 `get_cmd_des()` 将 `cmd_data` 转成 `Desired_State_t des`。
+
+如果：
+
+- 遥控器退出 command mode
+- odom 超时
+- 命令超时
+
+状态机会退回 `AUTO_HOVER` 或 `MANUAL_CTRL`。
+
+因此 `px4ctrl` 并不是无条件执行上层发来的命令，而是有一层严格的接管门控。
+
+#### 第三步：控制器根据配置选择控制算法
+
+在状态机决定好 `des` 之后，`px4ctrl` 会根据参数 `pose_solver` 选择控制算法：
+
+- `0 -> update_alg0()`
+- `1 -> update_alg1()`
+- `2 -> update_alg2()`
+
+当前默认配置文件 [ctrl_param_fpv.yaml](/home/hw/projects/ego_lidar_ws/src/traj_actor/px4ctrl/config/ctrl_param_fpv.yaml) 中：
+
+- `pose_solver: 0`
+- `use_bodyrate_ctrl: false`
+
+因此默认实际使用的是：
+
+- `Controller::update_alg0()`
+- 姿态控制模式，而不是 bodyrate 模式
+
+#### 第四步：控制器内部在做什么
+
+以默认的 `update_alg0()` 为例，内部流程是：
+
+1. 用当前位置和速度误差计算反馈加速度  
+   调用 `computePIDErrorAcc()`，这里使用的是控制器内部参数 `Kp` 和 `Kv`
+
+2. 将反馈加速度和参考加速度 `des.a` 合成总期望加速度
+
+3. 调用 `minimumSingularityFlatWithDrag()`  
+   根据：
+   - `des.v`
+   - `des.a`
+   - `des.j`
+   - `des.yaw`
+   - `des.yaw_rate`
+
+   求解：
+   - 期望姿态
+   - 前馈角速度
+   - 对应推力方向
+
+4. 用 `computeFeedBackControlBodyrates()` 再根据姿态误差叠加一层反馈角速度
+
+5. 用 `computeDesiredCollectiveThrustSignal()` 将总期望加速度映射成归一化推力/油门量
+
+也就是说，`PositionCommand` 在 `px4ctrl` 中不是被直接转发，而是被转换成：
+
+- 期望姿态
+- 期望角速度
+- 期望推力
+
+#### 第五步：最终发给 PX4 的是什么
+
+`px4ctrl` 最终发给 PX4 的并不是位置命令，也不是 `PositionCommand` 本身，而是 MAVROS 的：
+
+- `mavros_msgs::AttitudeTarget`
+
+发布 topic 是：
+
+- `/mavros/setpoint_raw/attitude`
+
+分两种模式：
+
+##### 模式 A：姿态控制模式
+
+当 `use_bodyrate_ctrl == false` 时，调用 `publish_attitude_ctrl()`，发送：
+
+- `orientation.x/y/z/w`
+- `thrust`
+
+并忽略 roll/pitch/yaw rate。
+
+这就是当前默认模式。
+
+##### 模式 B：角速度控制模式
+
+当 `use_bodyrate_ctrl == true` 时，调用 `publish_bodyrate_ctrl()`，发送：
+
+- `body_rate.x/y/z`
+- `thrust`
+
+并忽略姿态四元数。
+
+### 8.3 一句话总结这一整条执行链
+
+`PolyTraj` 是整条轨迹的参数化表达。  
+`traj_server` 把它按时间展开，变成当前时刻的 `PositionCommand`。  
+`px4ctrl` 再把 `PositionCommand` 经过状态机和控制律，转换成 `mavros_msgs::AttitudeTarget`，最终发给 PX4。
+
+如果要更细一点，可以写成：
+
+`PolyTraj -> poly_traj::Trajectory -> 100Hz采样 -> PositionCommand -> Desired_State_t -> 姿态/推力求解 -> AttitudeTarget -> PX4`
+
+---
+
+## 9. 常见重叠点与风险
+
+### 9.1 两代 Livox 驱动并存
 
 问题：
 
@@ -807,7 +1070,7 @@
 
 这会让“真实主路径”不够统一。
 
-### 8.2 两个 `traj_server`
+### 9.2 两个 `traj_server`
 
 存在两份同名模块：
 
@@ -821,7 +1084,7 @@
 
 因此在阅读或扩展执行链时，必须先确认当前系统实际使用的是哪一个。
 
-### 8.3 `uav_simulator/` 目录职责过宽
+### 9.3 `uav_simulator/` 目录职责过宽
 
 这个目录里同时放了：
 
@@ -835,7 +1098,7 @@
 
 ---
 
-## 9. 阅读代码建议
+## 10. 阅读代码建议
 
 如果要继续深入，建议按下面顺序阅读：
 
@@ -854,4 +1117,3 @@
 - 规划器吃什么输入
 - 轨迹如何被采样
 - 控制器最后向 PX4 发什么
-
